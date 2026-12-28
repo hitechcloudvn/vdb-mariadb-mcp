@@ -127,7 +127,7 @@ def _set_password(user: str | None, host: str | None) -> int:
     try:
         import keyring
     except ImportError:
-        sys.stderr.write("keyring is not installed: pip install 'vdb-mariadb-mcp[keyring]'\n")
+        sys.stderr.write("keyring is not installed: pip install keyring\n")
         return 2
     user = user or input("vDB user: ").strip()
     host = host or input("vDB host: ").strip()

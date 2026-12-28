@@ -72,7 +72,7 @@ Python 3.10 trở lên. Cài từ GitHub release (không phát hành trên PyPI)
 WHEEL=https://github.com/hitechcloudvn/vdb-mariadb-mcp/releases/download/v0.1.0/vdb_mariadb_mcp-0.1.0-py3-none-any.whl
 uvx --from "$WHEEL" vdb-mariadb-mcp --version
 # hoặc
-pipx install "vdb-mariadb-mcp[keyring] @ $WHEEL"
+pipx install "$WHEEL"
 ```
 
 ## Cấu hình
