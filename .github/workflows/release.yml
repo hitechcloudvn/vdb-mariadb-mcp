@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check tag matches version
+        run: |
+          v=$(python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} != v$v"; exit 1; }
+      - run: pip install build
+      - run: python -m build
+      - name: Smoke test the wheel
+        run: |
+          python -m venv /tmp/w
+          /tmp/w/bin/pip install dist/*.whl
+          /tmp/w/bin/vdb-mariadb-mcp --version
+          /tmp/w/bin/python scripts/smoke_list_tools.py /tmp/w/bin/vdb-mariadb-mcp
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* --title "${GITHUB_REF_NAME}" \
+            --notes "See [CHANGELOG.md](CHANGELOG.md). Install: \`uvx --from https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/vdb_mariadb_mcp-${GITHUB_REF_NAME#v}-py3-none-any.whl vdb-mariadb-mcp\`"

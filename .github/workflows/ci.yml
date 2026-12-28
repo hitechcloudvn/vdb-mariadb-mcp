@@ -1,0 +1,181 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+
+  unit:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[dev]"
+      - name: Unit + MCP protocol tests (in-process, stdio, streamable HTTP)
+        run: pytest -v
+
+  integration:
+    name: integration (MariaDB ${{ matrix.mariadb }}, no TLS)
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        mariadb: ["10.11", "11.4", "11.8"]
+    services:
+      mariadb:
+        image: mariadb:${{ matrix.mariadb }}
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root-pw
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      VDB_MARIADB_HOST: 127.0.0.1
+      VDB_MARIADB_PORT: "3306"
+      VDB_MARIADB_USER: vdb_agent
+      VDB_MARIADB_PASSWORD: ci-agent-pw
+      VDB_MARIADB_DATABASE: shop
+      VDB_MARIADB_SSL_MODE: disable
+      VDB_TEST_WRITER_USER: vdb_writer
+      VDB_TEST_WRITER_PASSWORD: ci-writer-pw
+      VDB_TEST_LINE: ${{ matrix.mariadb }}
+      VDB_TEST_TLS: "0"
+      VDB_TEST_PS: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: Load fixtures
+        run: |
+          sudo apt-get install -y --no-install-recommends mariadb-client >/dev/null
+          mariadb -h127.0.0.1 -uroot -pci-root-pw < tests/fixtures.sql
+          if [ "${{ matrix.mariadb }}" = "11.8" ]; then mariadb -h127.0.0.1 -uroot -pci-root-pw < tests/fixtures_vector.sql; fi
+      - run: pytest -v -m integration
+
+  integration-tls:
+    name: integration (MariaDB ${{ matrix.mariadb }}, TLS verify-full, performance_schema)
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        mariadb: ["10.11", "11.4", "11.8"]
+    env:
+      VDB_MARIADB_HOST: 127.0.0.1
+      VDB_MARIADB_PORT: "3307"
+      VDB_MARIADB_USER: vdb_agent
+      VDB_MARIADB_PASSWORD: ci-agent-pw
+      VDB_MARIADB_DATABASE: shop
+      VDB_MARIADB_SSL_MODE: verify-full
+      VDB_MARIADB_SSL_CA: ${{ github.workspace }}/certs/ca.pem
+      VDB_TEST_WRITER_USER: vdb_writer
+      VDB_TEST_WRITER_PASSWORD: ci-writer-pw
+      VDB_TEST_LINE: ${{ matrix.mariadb }}
+      VDB_TEST_TLS: "1"
+      VDB_TEST_PS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: Start MariaDB with TLS
+        run: |
+          scripts/gen-test-certs.sh certs
+          docker run -d --name mdb -p 3307:3306 -e MARIADB_ROOT_PASSWORD=ci-root-pw \
+            -v "$PWD/certs:/etc/mysql/certs:ro" \
+            --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-retries=30 \
+            mariadb:${{ matrix.mariadb }} \
+            --ssl-ca=/etc/mysql/certs/ca.pem --ssl-cert=/etc/mysql/certs/server-cert.pem \
+            --ssl-key=/etc/mysql/certs/server-key.pem --performance-schema=ON
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' mdb)" = healthy ] && break
+            sleep 2
+          done
+          docker inspect -f '{{.State.Health.Status}}' mdb | grep -qx healthy
+      - name: Load fixtures
+        run: |
+          sudo apt-get install -y --no-install-recommends mariadb-client >/dev/null
+          M="mariadb -h127.0.0.1 -P3307 -uroot -pci-root-pw --ssl --ssl-ca=certs/ca.pem"
+          $M < tests/fixtures.sql
+          if [ "${{ matrix.mariadb }}" = "11.8" ]; then $M < tests/fixtures_vector.sql; fi
+          $M -e "ALTER USER 'vdb_agent'@'%' REQUIRE SSL"
+      - run: pytest -v -m integration
+      - if: failure()
+        run: docker logs mdb | tail -50
+
+  wheel:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - run: python -m build
+      - name: Install the wheel in a clean venv and list tools over stdio
+        run: |
+          python -m venv /tmp/w
+          /tmp/w/bin/pip install dist/*.whl
+          /tmp/w/bin/vdb-mariadb-mcp --version
+          /tmp/w/bin/python scripts/smoke_list_tools.py /tmp/w/bin/vdb-mariadb-mcp
+
+  gitleaks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks v8.30.1
+        run: |
+          curl -sSLo gl.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gl.tgz" | sha256sum -c -
+          tar -xzf gl.tgz gitleaks
+          ./gitleaks git --redact --verbose .
+
+  policy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Forbidden content
+        env:
+          NDA_PATTERN: ${{ secrets.NDA_PATTERN }}
+        run: |
+          set +e
+          # Pattern is kept in the NDA_PATTERN secret, never in the repository.
+          if [ -z "${NDA_PATTERN:-}" ]; then
+            echo "::notice::NDA_PATTERN secret not available (e.g. pull request from a fork); policy check skipped"
+          elif git grep -qIiE -e "$NDA_PATTERN" -- .; then
+            echo "::error::forbidden content found in:"
+            git grep -lIiE -e "$NDA_PATTERN" -- . >&2
+            exit 1
+          fi
+          git grep -nIiE '([0-9][0-9.,]* ?(VND|₫|USD)|đ/tháng)' -- . ':!.github/workflows/ci.yml' && { echo "prices must not be listed"; exit 1; }
+          git grep -nIiE '(certified|endorsed|official partner|is listed on)' -- '*.md' | grep -viE 'not (an official|endorsed)|never|không' && { echo "claim check"; exit 1; }
+          test -f .github/dependabot.yml && { echo "no dependabot"; exit 1; }
+          exit 0
