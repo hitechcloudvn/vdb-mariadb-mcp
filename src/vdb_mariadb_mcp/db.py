@@ -46,6 +46,7 @@ class Database:
                 password=s.password,
                 database=s.database,
                 ssl=ssl_options(s),
+                ssl_disabled=s.ssl_mode == "disable",  # PyMySQL otherwise tries TLS when the server offers it
                 connect_timeout=10,
                 read_timeout=int(s.statement_timeout) + 10,
                 charset="utf8mb4",
