@@ -66,7 +66,7 @@ Least-privilege accounts can be generated with
 
 ## Install
 
-Python 3.10+. From the GitHub release (no PyPI package):
+Python 3.11+. From the GitHub release (no PyPI package):
 
 ```sh
 WHEEL=https://github.com/hitechcloudvn/vdb-mariadb-mcp/releases/download/v0.1.0/vdb_mariadb_mcp-0.1.0-py3-none-any.whl

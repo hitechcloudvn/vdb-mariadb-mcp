@@ -66,7 +66,7 @@ Tạo tài khoản quyền tối thiểu bằng
 
 ## Cài đặt
 
-Python 3.10 trở lên. Cài từ GitHub release (không phát hành trên PyPI):
+Python 3.11 trở lên. Cài từ GitHub release (không phát hành trên PyPI):
 
 ```sh
 WHEEL=https://github.com/hitechcloudvn/vdb-mariadb-mcp/releases/download/v0.1.0/vdb_mariadb_mcp-0.1.0-py3-none-any.whl
