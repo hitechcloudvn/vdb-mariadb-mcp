@@ -1,22 +1,20 @@
-> **English** | [Tiếng Việt](README.vi.md)
+<p align="center"><img src="docs/presentation/images/banner-en.png" alt="Read-only MCP server for vDB MariaDB: Eight diagnostic tools that let an AI agent inspect vDB MariaDB without being able to change it"></p>
 
-# vdb-mariadb-mcp
+# Read-only MCP server for vDB MariaDB
 
-[![CI](https://github.com/hitechcloudvn/vdb-mariadb-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/hitechcloudvn/vdb-mariadb-mcp/actions/workflows/ci.yml)
+**English** · [Tiếng Việt](README.vi.md)
 
-> Independent project by HiTechCloud. Not an official product of, and not endorsed by, the
-> MariaDB Foundation or MariaDB plc. MariaDB is a trademark of MariaDB plc / MariaDB Foundation.
+An MCP server for people who want Claude Code, Codex, Cursor, VS Code or OpenCode to help with HiTechCloud vDB MariaDB. The agent can check TLS and privileges, list the most expensive queries, explain a SELECT and suggest indexes, all in read-only sessions. It is built on the official [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) and speaks stdio or streamable HTTP. Needs Python 3.11 or later.
 
-HiTechCloud's **MCP server for [vDB MariaDB](https://hitechcloud.vn/vdb-mariadb/)**, the managed
-MariaDB service (MariaDB 11.8 LTS, 11.4 LTS and 10.11 LTS). It gives AI agents (Claude Code, Codex,
-Cursor, VS Code, OpenCode, …) a small set of **read-only diagnostic tools**: which plan to
-order, whether the connection is really TLS-verified, whether the agent account is
-least-privilege, which queries cost the most, how a SELECT is executed, which indexes are
-missing or redundant, the MariaDB Vector state and replication health.
+> Independent project by HiTechCloud. Not an official product of, and not endorsed by, the MariaDB Foundation or MariaDB plc. MariaDB is a trademark of MariaDB plc / MariaDB Foundation.
 
-Built on the official [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk);
-transports: **stdio** and **streamable HTTP**. HiTechCloud's listing on the MariaDB Ecosystem
-Hub is in progress.
+**Showcase**: [features, flow, components](docs/presentation/SHOWCASE.md) · **Overview deck**: [PowerPoint](docs/presentation/vdb-mariadb-mcp-en.pptx), [PDF](docs/presentation/vdb-mariadb-mcp-en.pdf)
+
+<p align="center"><img src="docs/presentation/images/features-en.png" alt="What the agent can ask: Connection check; Privilege check; Top queries; EXPLAIN one SELECT; Index suggestions; Vector and replication"></p>
+
+## How it works
+
+<p align="center"><img src="docs/presentation/images/flow-en.png" alt="Agent calls a tool → Credentials → Open session → Check the SQL → Return the result"></p>
 
 ## Tools
 
@@ -141,6 +139,8 @@ authenticating reverse proxy.
 
 ## Development
 
+[![CI](https://github.com/hitechcloudvn/vdb-mariadb-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/hitechcloudvn/vdb-mariadb-mcp/actions/workflows/ci.yml)
+
 ```sh
 pip install -e ".[dev]"
 ruff check . && ruff format --check . && mypy
@@ -161,3 +161,7 @@ CI runs the integration tests on MariaDB 10.11, 11.4 and 11.8, both without TLS 
 
 [Apache-2.0](LICENSE) © 2026 HiTechCloud. This project talks to MariaDB through PyMySQL and does
 not include MariaDB Server or connector code.
+
+## Project documents
+
+[License](LICENSE) · [Notices](NOTICE) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md) · [Changelog](CHANGELOG.md)
