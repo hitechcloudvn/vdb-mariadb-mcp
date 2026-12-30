@@ -1,22 +1,20 @@
-> [English](README.md) | **Tiếng Việt**
+<p align="center"><img src="docs/presentation/images/banner-vi.png" alt="Máy chủ MCP chỉ đọc cho vDB MariaDB: Tám công cụ chẩn đoán để AI agent xem được vDB MariaDB mà không thể thay đổi dữ liệu"></p>
 
-# vdb-mariadb-mcp
+# Máy chủ MCP chỉ đọc cho vDB MariaDB
 
-[![CI](https://github.com/hitechcloudvn/vdb-mariadb-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/hitechcloudvn/vdb-mariadb-mcp/actions/workflows/ci.yml)
+[English](README.md) · **Tiếng Việt**
 
-> Dự án độc lập của HiTechCloud. Không phải sản phẩm chính thức của, và không được MariaDB
-> Foundation hay MariaDB plc bảo trợ. MariaDB là nhãn hiệu của MariaDB plc / MariaDB Foundation.
+Máy chủ MCP cho người muốn Claude Code, Codex, Cursor, VS Code hoặc OpenCode hỗ trợ làm việc với HiTechCloud vDB MariaDB. Agent có thể kiểm tra TLS và quyền, liệt kê truy vấn tốn nhất, giải thích một câu SELECT và gợi ý index, tất cả trong phiên chỉ đọc. Máy chủ xây trên [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) chính thức, dùng stdio hoặc streamable HTTP. Cần Python 3.11 trở lên.
 
-**Máy chủ MCP của HiTechCloud cho [vDB MariaDB](https://hitechcloud.vn/vdb-mariadb/)**, dịch vụ
-MariaDB được quản trị (MariaDB 11.8 LTS, 11.4 LTS và 10.11 LTS). Nó cho các AI agent (Claude Code,
-Codex, Cursor, VS Code, OpenCode…) một bộ **công cụ chẩn đoán chỉ đọc**: nên đặt gói nào, kết nối
-có thật sự xác minh TLS không, tài khoản agent có đúng quyền tối thiểu không, truy vấn nào tốn
-nhất, một câu SELECT chạy ra sao, index nào thiếu hoặc thừa, trạng thái MariaDB Vector và sức khoẻ
-replication.
+> Dự án độc lập của HiTechCloud. Không phải sản phẩm chính thức của, và không được MariaDB Foundation hay MariaDB plc bảo trợ. MariaDB là nhãn hiệu của MariaDB plc / MariaDB Foundation.
 
-Xây trên [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) chính thức; hai
-transport: **stdio** và **streamable HTTP**. HiTechCloud đang trong quá trình tham gia MariaDB
-Ecosystem Hub.
+**Showcase**: [tính năng, luồng xử lý, thành phần](docs/presentation/SHOWCASE.vi.md) · **Bài giới thiệu**: [PowerPoint](docs/presentation/vdb-mariadb-mcp-vi.pptx), [PDF](docs/presentation/vdb-mariadb-mcp-vi.pdf)
+
+<p align="center"><img src="docs/presentation/images/features-vi.png" alt="Agent hỏi được những gì: Kiểm tra kết nối; Kiểm tra quyền; Truy vấn tốn nhất; EXPLAIN một câu SELECT; Gợi ý index; Vector và replication"></p>
+
+## Cách hoạt động
+
+<p align="center"><img src="docs/presentation/images/flow-vi.png" alt="Agent gọi công cụ → Lấy thông tin đăng nhập → Mở phiên → Kiểm câu SQL → Trả kết quả"></p>
 
 ## Công cụ
 
@@ -140,6 +138,8 @@ Endpoint HTTP không tự xác thực: chỉ mở trên localhost hoặc đặt 
 
 ## Phát triển
 
+[![CI](https://github.com/hitechcloudvn/vdb-mariadb-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/hitechcloudvn/vdb-mariadb-mcp/actions/workflows/ci.yml)
+
 ```sh
 pip install -e ".[dev]"
 ruff check . && ruff format --check . && mypy
@@ -160,3 +160,7 @@ CI chạy kiểm thử tích hợp trên MariaDB 10.11, 11.4 và 11.8, cả khi 
 
 [Apache-2.0](LICENSE) © 2026 HiTechCloud. Dự án giao tiếp với MariaDB qua PyMySQL, không chứa mã
 nguồn MariaDB Server hay connector.
+
+## Tài liệu dự án
+
+[Giấy phép](LICENSE) · [Thông báo pháp lý](NOTICE) · [Chính sách bảo mật](SECURITY.md) · [Đóng góp](CONTRIBUTING.md) · [Quy tắc ứng xử](CODE_OF_CONDUCT.md) · [Hỗ trợ](SUPPORT.md) · [Nhật ký thay đổi](CHANGELOG.md)
